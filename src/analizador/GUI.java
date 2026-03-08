@@ -1,6 +1,8 @@
 package analizador;
 
 import org.antlr.runtime.*;
+import org.fife.ui.rsyntaxtextarea.*;
+import org.fife.ui.rtextarea.*;
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.plaf.SplitPaneUI;
@@ -12,37 +14,35 @@ import java.io.*;
 
 public class GUI extends JFrame {
 
-    // ── VS Code color palette ──────────────────────────────────────
-    private static final Color C_BG        = new Color(0x1E, 0x1E, 0x1E); // main bg
-    private static final Color C_PANEL     = new Color(0x25, 0x25, 0x26); // side/panels
-    private static final Color C_TITLEBAR  = new Color(0x32, 0x32, 0x32); // title bar
-    private static final Color C_EDITOR    = new Color(0x1E, 0x1E, 0x1E); // editor bg
-    private static final Color C_BTN       = new Color(0x3C, 0x3C, 0x3C); // button bg
-    private static final Color C_BTN_HOV   = new Color(0x50, 0x50, 0x50); // button hover
-    private static final Color C_ACCENT    = new Color(0x00, 0x7A, 0xCC); // VS Code blue
-    private static final Color C_TEXT      = new Color(0xD4, 0xD4, 0xD4); // main text
-    private static final Color C_DIM       = new Color(0x85, 0x85, 0x85); // dim text
-    private static final Color C_BORDER    = new Color(0x45, 0x45, 0x45); // borders
-    private static final Color C_SUCCESS   = new Color(0x4E, 0xC9, 0xB0); // teal/success
-    private static final Color C_ERROR     = new Color(0xF4, 0x47, 0x47); // red error
-    private static final Color C_CLOSE_HOV = new Color(0xE8, 0x11, 0x23); // close hover
+    // PALETAS DE COLOR
+    private static final Color C_BG        = new Color(0x24, 0x28, 0x3B);
+    private static final Color C_PANEL     = new Color(0x1F, 0x23, 0x35);
+    private static final Color C_TITLEBAR  = new Color(0x1F, 0x23, 0x35);
+    private static final Color C_EDITOR    = new Color(0x24, 0x28, 0x3B);
+    private static final Color C_BTN       = new Color(0x2D, 0x31, 0x4D);
+    private static final Color C_BTN_HOV   = new Color(0x3D, 0x42, 0x60);
+    private static final Color C_ACCENT    = new Color(0x7A, 0xA2, 0xF7);
+    private static final Color C_TEXT      = new Color(0xC0, 0xCA, 0xF5);
+    private static final Color C_DIM       = new Color(0x56, 0x5F, 0x89);
+    private static final Color C_BORDER    = new Color(0x29, 0x2E, 0x42);
+    private static final Color C_SUCCESS   = new Color(0x9E, 0xCE, 0x6A);
+    private static final Color C_ERROR     = new Color(0xF7, 0x76, 0x8E);
+    private static final Color C_CLOSE_HOV = new Color(0xF7, 0x76, 0x8E);
 
-    // ── Fonts ───────────────────────────────────────────────────────
+    // FUENTES
     private static final Font FONT_MONO  = new Font("Consolas",   Font.PLAIN, 13);
     private static final Font FONT_UI    = new Font("Segoe UI",   Font.PLAIN, 12);
     private static final Font FONT_TITLE = new Font("Segoe UI",   Font.PLAIN, 12);
     private static final Font FONT_BTN   = new Font("Segoe UI",   Font.PLAIN, 12);
 
-    // ── Components ──────────────────────────────────────────────────
-    private JTextArea taEntrada;
+    // COMPONENTES PRINCIPALES
+    private RSyntaxTextArea taEntrada;
     private JTextPane taSalida;
     private JLabel    lblStatus;
     private JLabel    lblCursor;
 
-    // drag support
     private Point dragStart;
 
-    // ── Constructor ────────────────────────────────────────────────
     public GUI() {
         setUndecorated(true);
         setSize(800, 600);
@@ -50,7 +50,6 @@ public class GUI extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        // Root panel with 1px border (window outline)
         JPanel root = new JPanel(new BorderLayout(0, 0));
         root.setBackground(C_BG);
         root.setBorder(new LineBorder(C_BORDER, 1));
@@ -61,29 +60,25 @@ public class GUI extends JFrame {
         root.add(buildStatusBar(), BorderLayout.SOUTH);
     }
 
-    // ── Custom title bar ───────────────────────────────────────────
     private JPanel buildTitleBar() {
         JPanel bar = new JPanel(new BorderLayout());
         bar.setBackground(C_TITLEBAR);
         bar.setPreferredSize(new Dimension(0, 32));
         bar.setBorder(new MatteBorder(0, 0, 1, 0, C_BORDER));
 
-        // Title label (left)
         JLabel title = new JLabel("  Analizador Semántico");
         title.setFont(FONT_TITLE);
         title.setForeground(C_TEXT);
 
-        // Window control buttons (right)
         JPanel winControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         winControls.setOpaque(false);
         winControls.add(makeWinButton("—", C_TITLEBAR, C_BTN_HOV, () ->
                 setState(Frame.ICONIFIED)));
-        winControls.add(makeWinButton("X", C_TITLEBAR, C_CLOSE_HOV, this::dispose));
+        winControls.add(makeWinButton("x", C_TITLEBAR, C_CLOSE_HOV, this::dispose));
 
         bar.add(title,       BorderLayout.WEST);
         bar.add(winControls, BorderLayout.EAST);
 
-        // Drag to move
         bar.addMouseListener(new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e)  { dragStart = e.getPoint(); }
             @Override public void mouseReleased(MouseEvent e) { dragStart = null; }
@@ -101,7 +96,6 @@ public class GUI extends JFrame {
         return bar;
     }
 
-    // ── Center: section labels + split pane + bottom buttons ──────
     private JPanel buildCenter() {
         JPanel center = new JPanel(new BorderLayout(0, 0));
         center.setBackground(C_BG);
@@ -112,22 +106,26 @@ public class GUI extends JFrame {
         return center;
     }
 
-    // ── Split pane (editor / output) ──────────────────────────────
     private JSplitPane buildSplitPane() {
         taEntrada = makeEditor();
         taSalida  = makeOutput();
 
-        JPanel panelTop = sectionPanel("ENTRADA",    new JScrollPane(taEntrada));
-        JPanel panelBot = sectionPanel("RESULTADO",  new JScrollPane(taSalida));
+        RTextScrollPane editorScroll = new RTextScrollPane(taEntrada);
+        editorScroll.setLineNumbersEnabled(true);
+        editorScroll.getGutter().setBackground(C_PANEL);
+        editorScroll.getGutter().setLineNumberColor(C_DIM);
+        editorScroll.getGutter().setBorderColor(C_BORDER);
+        editorScroll.setBorder(null);
+        editorScroll.setBackground(C_EDITOR);
+        editorScroll.getViewport().setBackground(C_EDITOR);
+        styleScroll(editorScroll);
 
-        styleScroll((JScrollPane) ((BorderLayout) panelTop.getLayout() == null
-                ? null : panelTop.getComponent(1)));
+        JPanel panelTop = sectionPanel("ENTRADA",   editorScroll);
+        JPanel panelBot = sectionPanel("RESULTADO", new JScrollPane(taSalida));
 
-        // Style scrollpanes directly
-        for (JPanel p : new JPanel[]{panelTop, panelBot}) {
-            for (Component c : p.getComponents()) {
-                if (c instanceof JScrollPane sp) styleScroll(sp);
-            }
+
+        for (Component c : panelBot.getComponents()) {
+            if (c instanceof JScrollPane sp) styleScroll(sp);
         }
 
         JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, panelTop, panelBot);
@@ -148,7 +146,6 @@ public class GUI extends JFrame {
         JPanel p = new JPanel(new BorderLayout(0, 0));
         p.setBackground(C_PANEL);
 
-        // Tab-style header
         JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         header.setBackground(C_PANEL);
         header.setPreferredSize(new Dimension(0, 28));
@@ -164,7 +161,6 @@ public class GUI extends JFrame {
         return p;
     }
 
-    // ── Bottom button panel ────────────────────────────────────────
     private JPanel buildButtonPanel() {
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 8));
         bar.setBackground(C_PANEL);
@@ -185,30 +181,30 @@ public class GUI extends JFrame {
         return bar;
     }
 
-    // ── Status bar ─────────────────────────────────────────────────
     private JPanel buildStatusBar() {
         JPanel bar = new JPanel(new BorderLayout());
-        bar.setBackground(C_ACCENT);
+        bar.setBackground(C_PANEL);
         bar.setPreferredSize(new Dimension(0, 22));
+        bar.setBorder(new MatteBorder(1, 0, 0, 0, C_BORDER));
 
         lblStatus = new JLabel("  Listo");
         lblStatus.setFont(FONT_UI);
-        lblStatus.setForeground(Color.WHITE);
+        lblStatus.setForeground(C_DIM);
 
         lblCursor = new JLabel("Ln 1, Col 1  ");
         lblCursor.setFont(FONT_UI);
-        lblCursor.setForeground(Color.WHITE);
+        lblCursor.setForeground(C_DIM);
 
         bar.add(lblStatus, BorderLayout.WEST);
         bar.add(lblCursor, BorderLayout.EAST);
         return bar;
     }
 
-    // ── Analizar logic ─────────────────────────────────────────────
     private void analizar() {
         try {
-            taSalida.setText("");
-            setStatus("Analizando…", Color.WHITE);
+            StyledDocument doc = taSalida.getStyledDocument();
+            try { doc.remove(0, doc.getLength()); } catch (BadLocationException ignored) {}
+            setStatus("  Analizando…", C_TEXT);
 
             JTextArea buffer = new JTextArea();
             String texto = taEntrada.getText();
@@ -221,10 +217,13 @@ public class GUI extends JFrame {
             parser.setSalida(buffer);
             parser.inicial();
 
-            StyledDocument doc = taSalida.getStyledDocument();
             boolean hayError = false;
             for (String line : buffer.getText().split("\n", -1)) {
-                boolean isError = line.toLowerCase().contains("error");
+                String lower = line.toLowerCase();
+                boolean isError = lower.contains("error")
+                               || lower.contains("que te fijes")
+                               || lower.contains("redeclarado")
+                               || lower.contains("no declarada");
                 if (isError) hayError = true;
                 appendLine(doc, line + "\n", isError ? C_ERROR : C_TEXT);
             }
@@ -234,24 +233,60 @@ public class GUI extends JFrame {
 
         } catch (Exception ex) {
             StyledDocument doc = taSalida.getStyledDocument();
+            try { doc.remove(0, doc.getLength()); } catch (BadLocationException ignored) {}
             appendLine(doc, "Excepción: " + ex.getMessage(), C_ERROR);
             setStatus("  Error inesperado", C_ERROR);
         }
     }
 
-    // ── Helpers ────────────────────────────────────────────────────
-    private JTextArea makeEditor() {
-        JTextArea ta = new JTextArea();
+
+    private RSyntaxTextArea makeEditor() {
+        RSyntaxTextArea ta = new RSyntaxTextArea();
+        ta.setSyntaxEditingStyle(SyntaxConstants.SYNTAX_STYLE_JAVA);
+        ta.setCodeFoldingEnabled(true);
+        ta.setAutoIndentEnabled(true);
+        ta.setBracketMatchingEnabled(true);
+        ta.setAnimateBracketMatching(true);
+        ta.setAntiAliasingEnabled(true);
         ta.setBackground(C_EDITOR);
         ta.setForeground(C_TEXT);
-        ta.setCaretColor(Color.WHITE);
+        ta.setCaretColor(new Color(0xC0, 0xCA, 0xF5));
         ta.setFont(FONT_MONO);
         ta.setLineWrap(false);
-        ta.setMargin(new Insets(8, 10, 8, 10));
-        ta.setSelectionColor(new Color(0x26, 0x4F, 0x78));
+        ta.setMargin(new Insets(8, 6, 8, 10));
+        ta.setSelectionColor(new Color(0x28, 0x3D, 0x6A));
         ta.setSelectedTextColor(C_TEXT);
         ta.setBorder(null);
+        ta.setCurrentLineHighlightColor(new Color(0x29, 0x2E, 0x42));
+        ta.setTabSize(4);
         ta.addCaretListener(e -> updateCursor(ta));
+
+        SyntaxScheme scheme = ta.getSyntaxScheme();
+        // palabras clave: azul
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.RESERVED_WORD).foreground   = new Color(0x7A, 0xA2, 0xF7);
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.RESERVED_WORD_2).foreground = new Color(0x7A, 0xA2, 0xF7);
+        // tipos de dato: cyan
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.DATA_TYPE).foreground        = new Color(0x2A, 0xC3, 0xDE);
+        // cadenas de texto: verde
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.LITERAL_STRING_DOUBLE_QUOTE).foreground = new Color(0x9E, 0xCE, 0x6A);
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.LITERAL_CHAR).foreground     = new Color(0x9E, 0xCE, 0x6A);
+        // números: naranja
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.LITERAL_NUMBER_DECIMAL_INT).foreground = new Color(0xFF, 0x9E, 0x64);
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.LITERAL_NUMBER_FLOAT).foreground       = new Color(0xFF, 0x9E, 0x64);
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.LITERAL_NUMBER_HEXADECIMAL).foreground = new Color(0xFF, 0x9E, 0x64);
+        // comentarios: morado
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.COMMENT_EOL).foreground          = new Color(0x56, 0x5F, 0x89);
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.COMMENT_MULTILINE).foreground    = new Color(0x56, 0x5F, 0x89);
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.COMMENT_DOCUMENTATION).foreground= new Color(0x56, 0x5F, 0x89);
+        // funciones: azul claro
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.FUNCTION).foreground         = new Color(0x7D, 0xCF, 0xFF);
+        // anotaciones: amarillo
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.ANNOTATION).foreground       = new Color(0xE0, 0xAF, 0x68);
+        // identificadores y operadores
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.IDENTIFIER).foreground       = C_TEXT;
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.OPERATOR).foreground         = new Color(0x89, 0xDD, 0xFF);
+        scheme.getStyle(org.fife.ui.rsyntaxtextarea.Token.SEPARATOR).foreground        = C_TEXT;
+        ta.revalidate();
         return ta;
     }
 
@@ -306,7 +341,7 @@ public class GUI extends JFrame {
                 Color bg;
                 if (primary) {
                     bg = getModel().isPressed()  ? C_ACCENT.darker() :
-                         getModel().isRollover() ? C_ACCENT           : new Color(0x0E, 0x63, 0xA8);
+                         getModel().isRollover() ? C_ACCENT           : new Color(0x3D, 0x59, 0xA1);
                 } else {
                     bg = getModel().isPressed()  ? C_BTN.darker()  :
                          getModel().isRollover() ? C_BTN_HOV        : C_BTN;
@@ -350,7 +385,7 @@ public class GUI extends JFrame {
         return btn;
     }
 
-    private void updateCursor(JTextArea ta) {
+    private void updateCursor(RSyntaxTextArea ta) {
         try {
             int pos  = ta.getCaretPosition();
             int line = ta.getLineOfOffset(pos) + 1;
@@ -363,8 +398,8 @@ public class GUI extends JFrame {
         lblStatus.setText(msg);
         lblStatus.setForeground(color);
         lblStatus.getParent().setBackground(
-                color == C_SUCCESS || color == Color.WHITE ? C_ACCENT :
-                color == C_ERROR   ? new Color(0x5A, 0x00, 0x00) : C_ACCENT);
+                color == C_ERROR   ? new Color(0x2D, 0x20, 0x2E) :
+                color == C_SUCCESS ? new Color(0x1E, 0x27, 0x18) : C_PANEL);
     }
 }
 
